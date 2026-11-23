@@ -13,6 +13,9 @@ import { notFound, errorHandler } from './middlewares/errorMiddleware.js';
 import { createSocketServer } from './realtime/socketServer.js';
 dotenv.config();
 const app = express();
+// Render terminates HTTPS at its load balancer and forwards requests to Node.
+// Trust that proxy so express-session can set secure cookies in production.
+if (process.env.NODE_ENV === 'production') app.set('trust proxy', 1);
 const httpServer = createServer(app);
 const PORT = process.env.PORT || 3000;
 const PgSession = connectPgSimple(session);
@@ -35,12 +38,6 @@ app.use((req, res, next) => {
   }
   next();
 });
-app.get('/datacheck',async (req,res)=>{
-const data=await pool.query("select * from teachers;");
-res.json(data.rows)
-return ;
-
-})
 app.get('/api/health', (req, res) => res.status(200).json({ status: 'online' }));
 
 // Parse JSON and URL-encoded bodies

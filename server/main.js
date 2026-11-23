@@ -35,7 +35,12 @@ app.use((req, res, next) => {
   }
   next();
 });
+app.get('/datacheck',async (req,res)=>{
+const data=await pool.query("select * from teachers;");
+res.json(data.rows)
+return ;
 
+})
 app.get('/api/health', (req, res) => res.status(200).json({ status: 'online' }));
 
 // Parse JSON and URL-encoded bodies

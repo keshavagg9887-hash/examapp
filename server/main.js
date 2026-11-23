@@ -16,16 +16,18 @@ const app = express();
 const httpServer = createServer(app);
 const PORT = process.env.PORT || 3000;
 const PgSession = connectPgSimple(session);
+const allowedOrigins = (process.env.ALLOWED_ORIGINS || 'http://localhost:5173,http://localhost:5174')
+  .split(',').map((origin) => origin.trim()).filter(Boolean);
 
-// CORS for local lab frontend communication with credentials/cookies
+// Allow configured frontend origins to use session cookies and the API.
 app.use((req, res, next) => {
-  const origin = req.headers.origin || 'http://localhost:5173';
-  res.header('Access-Control-Allow-Origin', origin);
-  res.header('Access-Control-Allow-Credentials', 'true');
-  res.header(
-    'Access-Control-Allow-Headers',
-    'Origin, X-Requested-With, Content-Type, Accept, Authorization'
-  );
+  const origin = req.headers.origin;
+  if (origin && allowedOrigins.includes(origin)) {
+    res.header('Access-Control-Allow-Origin', origin);
+    res.header('Access-Control-Allow-Credentials', 'true');
+    res.header('Vary', 'Origin');
+  }
+  res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization');
   res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, PATCH, OPTIONS');
 
   if (req.method === 'OPTIONS') {
@@ -33,6 +35,8 @@ app.use((req, res, next) => {
   }
   next();
 });
+
+app.get('/api/health', (req, res) => res.status(200).json({ status: 'online' }));
 
 // Parse JSON and URL-encoded bodies
 app.use(express.json());
@@ -45,14 +49,14 @@ const sessionMiddleware = session({
       tableName: 'session',
       createTableIfMissing: true, // Automatically creates the "session" table in PostgreSQL
     }),
-    secret: process.env.SESSION_SECRET || 'examlan_master_lab_session_secret_2026',
+    secret: process.env.SESSION_SECRET || 'local-development-only-change-me',
     resave: false,
     saveUninitialized: false,
     cookie: {
       maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days session lifetime
       httpOnly: true, // Prevent client-side script access
       secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
+      sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
     },
   });
 app.use(sessionMiddleware);
@@ -69,23 +73,6 @@ app.use('/api', isAuthenticated);
 // Folder and question APIs use the signed-in teacher's automatically provisioned bank.
 app.use('/api/question-bank', questionBankRouter);
 app.use('/api/exams', examRouter);
-
-
-
-
-
-
-
-// Server Health Check is protected along with the rest of the API.
-app.get('/api/health', (req, res) => {
-  res.status(200).json({
-    status: 'online',
-    server: 'ExamLAN Master Server Node',
-    version: '2.4.0',
-    timestamp: new Date().toISOString(),
-  });
-});
-
 // Error Handling Middlewares
 app.use(notFound);
 app.use(errorHandler);

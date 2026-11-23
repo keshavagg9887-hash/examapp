@@ -372,8 +372,10 @@ const processExpiredExam = async (io, examId) => {
 };
 
 export const createSocketServer = (httpServer, sessionMiddleware) => {
+  const allowedOrigins = (process.env.ALLOWED_ORIGINS || 'http://localhost:5173,http://localhost:5174')
+    .split(',').map((origin) => origin.trim()).filter(Boolean);
   const io = new Server(httpServer, {
-    cors: { origin: true, credentials: true },
+    cors: { origin: allowedOrigins, credentials: true },
   });
   activeIO = io;
   io.engine.use(sessionMiddleware);

@@ -4,8 +4,9 @@
   "type": "module",
   "main": "main.js",
   "scripts": {
-    "start": "node main.js",
-    "dev": "node --watch main.js"
+    "start": "node start.js",
+    "dev": "node --watch main.js",
+    "migrate": "node migrate.js"
   },
   "dependencies": {
     "argon2": "^0.45.1",

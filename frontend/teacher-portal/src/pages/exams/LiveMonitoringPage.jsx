@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Select } from '../../components/common/Select';
+import { apiUrl } from '../../api';
 import { useExams } from '../../context/ExamContext';
 import './LiveMonitoringPage.css';
 
@@ -46,7 +47,7 @@ export const LiveMonitoringPage = () => {
 
     const connect = async () => {
       try {
-        const response = await fetch(`/api/exams/${encodeURIComponent(examId)}/participants`, {
+        const response = await fetch(apiUrl(`/api/exams/${encodeURIComponent(examId)}/participants`), {
           credentials: 'include',
         });
         const data = await response.json().catch(() => ({}));
@@ -54,7 +55,7 @@ export const LiveMonitoringPage = () => {
         if (!active) return;
         setStudents(data.students || []);
 
-        stream = new EventSource(`/api/exams/${encodeURIComponent(examId)}/participants/events`);
+        stream = new EventSource(apiUrl(`/api/exams/${encodeURIComponent(examId)}/participants/events`), { withCredentials: true });
         stream.onopen = () => setConnection('connected');
         stream.onerror = () => setConnection('reconnecting');
         stream.addEventListener('snapshot', (event) => {

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
+import { API_URL, apiUrl } from './api';
 import './App.css';
-
 function App() {
   const joinCode = window.location.pathname.match(/^\/join\/([^/]+)\/?$/)?.[1];
   const [exam, setExam] = useState(null);
@@ -31,11 +31,10 @@ function App() {
   const awayActiveRef = useRef(false);
   const attemptStartedRef = useRef(false);
   const loadQuestionsRef = useRef(() => {});
-
   useEffect(() => {
     if (!joinCode) return;
     let cancelled = false;
-    fetch(`/api/student/exams/${encodeURIComponent(joinCode)}`)
+    fetch(apiUrl(`/api/student/exams/${encodeURIComponent(joinCode)}`), { credentials: 'include' })
       .then(async (response) => {
         const data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.message || 'Unable to open this exam.');
@@ -65,12 +64,11 @@ function App() {
       });
     return () => { cancelled = true; };
   }, [joinCode]);
-
   useEffect(() => {
     if (!student?.id) return undefined;
     const loadQuestions = async () => {
       try {
-        const response = await fetch(`/api/student/exams/${encodeURIComponent(joinCode)}/questions`);
+        const response = await fetch(apiUrl(`/api/student/exams/${encodeURIComponent(joinCode)}/questions`), { credentials: 'include' });
         const data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.message || 'Could not load exam questions.');
         setQuestions(data.questions || []);
@@ -80,7 +78,7 @@ function App() {
       }
     };
     loadQuestionsRef.current = loadQuestions;
-    const socket = io({ withCredentials: true });
+    const socket = io(API_URL || undefined, { withCredentials: true });
     socketRef.current = socket;
     socket.on('student:session_state', (data) => {
       setLiveSession(data.liveSession || { status: 'waiting' });
@@ -235,8 +233,9 @@ function App() {
     setJoinError('');
     setIsJoining(true);
     try {
-      const response = await fetch(`/api/student/exams/${encodeURIComponent(joinCode)}/join`, {
+      const response = await fetch(apiUrl(`/api/student/exams/${encodeURIComponent(joinCode)}/join`), {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ fullName, rollNumber }),
       });
@@ -256,11 +255,11 @@ function App() {
       if (!document.documentElement.requestFullscreen) throw new Error('Full-screen mode is not supported by this browser.');
       await document.documentElement.requestFullscreen();
       setFullscreenActive(true);
-      const questionsResponse = await fetch(`/api/student/exams/${encodeURIComponent(joinCode)}/questions`);
+      const questionsResponse = await fetch(apiUrl(`/api/student/exams/${encodeURIComponent(joinCode)}/questions`), { credentials: 'include' });
       const questionsData = await questionsResponse.json().catch(() => ({}));
       if (!questionsResponse.ok) throw new Error(questionsData.message || 'Could not load exam questions.');
       if (!questionsData.questions?.length) throw new Error('This exam has no questions to load yet. Contact your teacher.');
-      const startResponse = await fetch(`/api/student/exams/${encodeURIComponent(joinCode)}/start`, { method: 'POST' });
+      const startResponse = await fetch(apiUrl(`/api/student/exams/${encodeURIComponent(joinCode)}/start`), { method: 'POST', credentials: 'include' });
       const startData = await startResponse.json().catch(() => ({}));
       if (!startResponse.ok) throw new Error(startData.message || 'Could not start your exam timer.');
       setQuestions(questionsData.questions || []);
@@ -283,8 +282,9 @@ function App() {
     setQuestions((current) => current.map((item) => item.id === question.id ? { ...item, selectedOptionIds } : item));
     setAnswerError('');
     try {
-      const response = await fetch(`/api/student/exams/${encodeURIComponent(joinCode)}/answers/${encodeURIComponent(question.id)}`, {
+      const response = await fetch(apiUrl(`/api/student/exams/${encodeURIComponent(joinCode)}/answers/${encodeURIComponent(question.id)}`), {
         method: 'PUT',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ selectedOptionIds }),
       });
@@ -300,7 +300,7 @@ function App() {
     setIsSubmitting(true);
     setAnswerError('');
     try {
-      const response = await fetch(`/api/student/exams/${encodeURIComponent(joinCode)}/submit`, { method: 'POST' });
+      const response = await fetch(apiUrl(`/api/student/exams/${encodeURIComponent(joinCode)}/submit`), { method: 'POST', credentials: 'include' });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.message || 'Exam could not be submitted.');
       setResult(data.result);

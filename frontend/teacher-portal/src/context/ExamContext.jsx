@@ -1,10 +1,11 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { useAuth } from './AuthContext';
+import { apiUrl } from '../api';
 
 const ExamContext = createContext(null);
 
 const request = async (path, { method = 'GET', body } = {}) => {
-  const response = await fetch(`/api/exams${path}`, {
+  const response = await fetch(apiUrl(`/api/exams${path}`), {
     method,
     credentials: 'include',
     headers: body ? { 'Content-Type': 'application/json' } : undefined,

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
+import { API_URL } from '../../api';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../../components/common/Button';
 import { Select } from '../../components/common/Select';
@@ -49,7 +50,7 @@ export const LiveExamManagerPage = () => {
   }, [publishedExams, examId]);
 
   useEffect(() => {
-    const socket = io({ withCredentials: true });
+    const socket = io(API_URL || undefined, { withCredentials: true });
     socketRef.current = socket;
     socket.on('connect', () => setSocketStatus('connected'));
     socket.on('disconnect', () => setSocketStatus('disconnected'));

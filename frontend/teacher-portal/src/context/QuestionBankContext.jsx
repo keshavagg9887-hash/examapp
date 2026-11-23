@@ -1,11 +1,12 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { useAuth } from './AuthContext';
+import { apiUrl } from '../api';
 
 const QuestionBankContext = createContext(null);
 const API_ROOT = '/api/question-bank';
 
 const apiRequest = async (path, { method = 'GET', body } = {}) => {
-  const response = await fetch(`${API_ROOT}${path}`, {
+  const response = await fetch(apiUrl(`${API_ROOT}${path}`), {
     method,
     credentials: 'include',
     headers: body ? { 'Content-Type': 'application/json' } : undefined,
